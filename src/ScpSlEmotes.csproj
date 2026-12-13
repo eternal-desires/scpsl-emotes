@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net48</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <AssemblyName>ScpSlEmotes</AssemblyName>
+    <RootNamespace>ScpSlEmotes</RootNamespace>
+    <Version>0.1.0</Version>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <!-- Point at a dedicated server install (public-beta). Override with -p:SlServerDir=... -->
+    <SlServerDir Condition="'$(SlServerDir)' == ''">$(USERPROFILE)\scpsl-lab\server</SlServerDir>
+    <SlManaged>$(SlServerDir)\SCPSL_Data\Managed</SlManaged>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Lib.Harmony" Version="2.4.2" />
+  </ItemGroup>
+  <ItemGroup>
+    <Reference Include="Northwood.SCPSL"><HintPath>$(SlManaged)\Northwood.SCPSL.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="LabApi"><HintPath>$(SlManaged)\LabApi.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Mirror"><HintPath>$(SlManaged)\Mirror.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Pooling"><HintPath>$(SlManaged)\Pooling.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="NorthwoodLib"><HintPath>$(SlManaged)\NorthwoodLib.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="CommandSystem.Core"><HintPath>$(SlManaged)\CommandSystem.Core.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="UnityEngine"><HintPath>$(SlManaged)\UnityEngine.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="UnityEngine.CoreModule"><HintPath>$(SlManaged)\UnityEngine.CoreModule.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="UnityEngine.PhysicsModule"><HintPath>$(SlManaged)\UnityEngine.PhysicsModule.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Unity.TextMeshPro"><HintPath>$(SlManaged)\Unity.TextMeshPro.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="DigitalDust"><HintPath>$(SlManaged)\DigitalDust.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="YamlDotNet"><HintPath>$(SlManaged)\YamlDotNet.dll</HintPath><Private>false</Private></Reference>
+  </ItemGroup>
+</Project>
