@@ -25,7 +25,7 @@ public sealed class EmotesPlugin : Plugin<EmoteConfig>
     public override void Enable()
     {
         Instance = this;
-        _harmony = new Harmony("dev.penar.scpsl.emotes");
+        _harmony = new Harmony("eternal-desires.scpsl.emotes");
         _harmony.PatchAll(typeof(EmotesPlugin).Assembly);
 
         SkeletonDance.Init();
