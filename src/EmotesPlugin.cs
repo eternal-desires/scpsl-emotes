@@ -31,6 +31,7 @@ public sealed class EmotesPlugin : Plugin<EmoteConfig>
         SkeletonDance.Init();
         EmoteSettings.Register();
 
+        PlayerEvents.ChangingRole += OnChangingRole;
         PlayerEvents.ChangedRole += OnChangedRole;
         PlayerEvents.Death += OnDeath;
         PlayerEvents.Left += OnLeft;
@@ -43,6 +44,7 @@ public sealed class EmotesPlugin : Plugin<EmoteConfig>
     public override void Disable()
     {
         Timing.KillCoroutines(_tick);
+        PlayerEvents.ChangingRole -= OnChangingRole;
         PlayerEvents.ChangedRole -= OnChangedRole;
         PlayerEvents.Death -= OnDeath;
         PlayerEvents.Left -= OnLeft;
@@ -73,6 +75,9 @@ public sealed class EmotesPlugin : Plugin<EmoteConfig>
     }
 
     private static void OnChangedRole(PlayerChangedRoleEventArgs ev) => EmoteController.Stop(ev.Player, "role changed");
+
+    // Stop before the new role is sent, so it isn't sent as the dance's SCP-3114.
+    private static void OnChangingRole(PlayerChangingRoleEventArgs ev) => EmoteController.Stop(ev.Player, "role changing");
 
     private static void OnDeath(PlayerDeathEventArgs ev) => EmoteController.Stop(ev.Player, "died");
 

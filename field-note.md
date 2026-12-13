@@ -163,6 +163,23 @@ as the emoter. Every emote except Clap's sound was confirmed visually.
       `CustomHotkeyDefinitions` (AssignedKey = Unity KeyCode).
     - Suggest emote keys that avoid them.
 
+13. **Third-person camera for a server-side emote.**
+    - Send the player's own client a hand-built `RoleSyncInfo` for SCP-3114, then 3114's dance RPC.
+      The client's own dance code moves the camera into third person.
+    - Its movement-cancel cmd arrives as a SubroutineMessage for role 3114. Catch it in a prefix on
+      `SubroutineMessage.ServerApplyTrigger` (the server would ignore it) to end the emote at once.
+    - Restore with the real `RoleSyncInfo` while `ServerSpawnFlags` is `None`, or the role intro
+      replays.
+14. **SCP-3114 disguise bone-tracking is viewer-dependent.**
+    - The disguise model follows the dancing skeleton only for SCP viewers (Active status). For
+      humans it follows only during the equip/reveal transitions, so other humans can't be shown a
+      "dancing human".
+    - The dancer's own spoofed client counts as an SCP, so it can be.
+    - The ragdoll used as the disguise source needs an owner hub. Null crashes an SCP-953 handler.
+15. **Don't evaluate AnimationCurves or reflect over role subroutines from an RA command.**
+    - Doing that on the dedicated server hung its main thread. Kill the process by PID and
+      measure by eye instead.
+
 ## Assets
 None generated. The clap is a procedural noise burst at 48 kHz, sent through a SpeakerToy.
 

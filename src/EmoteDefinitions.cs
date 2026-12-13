@@ -37,7 +37,7 @@ public sealed class EmoteDefinition
         new() { Type = EmoteType.Rage,   Label = "Rage",         SuggestedKey = KeyCode.Alpha3, Hint = "Angry face and a furious head shake." },
         new() { Type = EmoteType.Clap,   Label = "Clap",         SuggestedKey = KeyCode.Alpha4, Hint = "Clap. Press again while clapping to clap faster.", NeedsEmptyHands = true },
         new() { Type = EmoteType.Shy,    Label = "Shy",          SuggestedKey = KeyCode.Alpha5, Hint = "Awkward smile, look at your feet.", HumanOnly = true },
-        new() { Type = EmoteType.Dance,  Label = "Dance",        SuggestedKey = KeyCode.Alpha6, Hint = "Bust a move (others see your skeleton dance). Press again for another dance.", NeedsEmptyHands = true },
+        new() { Type = EmoteType.Dance,  Label = "Dance",        SuggestedKey = KeyCode.Alpha6, Hint = "Bust a move and watch yourself in third person; move to stop. Press again for another routine.", NeedsEmptyHands = true },
         new() { Type = EmoteType.Hop,    Label = "Hop",          SuggestedKey = KeyCode.Alpha7, Hint = "Bounce on the spot." },
         new() { Type = EmoteType.Salute, Label = "Salute",       SuggestedKey = KeyCode.Alpha8, Hint = "Stand to attention. o7", NeedsEmptyHands = true },
         new() { Type = EmoteType.Spin,   Label = "Spin",         SuggestedKey = KeyCode.Alpha9, Hint = "Spin on the spot." },

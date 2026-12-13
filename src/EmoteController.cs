@@ -63,8 +63,8 @@ public static class EmoteController
             {
                 running.Variant++;
                 running.StartTime = Time.time;
-                if (type == EmoteType.Dance)
-                    SkeletonDance.Start(player.ReferenceHub, (byte)Rng.Next(0, 256));
+                if (type == EmoteType.Dance && SkeletonDance.IsDancing(player.ReferenceHub))
+                    SkeletonDance.Start(player.ReferenceHub, (byte)Rng.Next(0, 256), !Config.DanceOwnModel, Config.DanceThirdPerson);
                 response = $"{def.Label} (variant {running.Variant + 1})";
                 return true;
             }
@@ -162,10 +162,11 @@ public static class EmoteController
 
         switch (def.Type)
         {
-            case EmoteType.Dance when Config.SkeletonDance && SkeletonDance.Available && player.IsHuman:
-                SkeletonDance.Start(player.ReferenceHub, (byte)Rng.Next(0, 256));
+            case EmoteType.Dance when Config.SkeletonDance && player.IsHuman:
+                SkeletonDance.Start(player.ReferenceHub, (byte)Rng.Next(0, 256), !Config.DanceOwnModel, Config.DanceThirdPerson);
                 // Others see SCP-3114's name tag on the skeleton, so float the real name above it.
-                SpawnText(player, e, $"<b><color=#ffd84d>\u266A {player.Nickname} \u266A</color></b>", new Vector3(0f, 1.05f, 0f), 0.07f);
+                if (SkeletonDance.ShowsSkeletonToOthers(player.ReferenceHub))
+                    SpawnText(player, e, $"<b><color=#ffd84d>\u266A {player.Nickname} \u266A</color></b>", new Vector3(0f, 1.05f, 0f), 0.07f);
                 break;
             case EmoteType.Sign:
                 SpawnSign(player, e);
@@ -339,16 +340,12 @@ public static class EmoteController
                     Yaw = e.BaseYaw + 30f * Mathf.Sin(t * Tau * 0.25f),
                 };
 
-            case EmoteType.Dance when SkeletonDance.IsDancing(hub):
+            case EmoteType.Dance when SkeletonDance.ShowsSkeletonToOthers(hub):
                 // The SCP-3114 animation drives the body; hold still and face forward.
                 return new PoseFrame { Pitch = 0f, Yaw = e.BaseYaw };
 
             case EmoteType.Dance:
-            {
-                // Fallback dance (SCPs / skeleton disabled): hop and twist.
-                Hop(t, 0.5f, 0.3f, out float h, out bool g);
-                return new PoseFrame { Yaw = e.BaseYaw + 60f * Mathf.Sin(t * Tau * 1f), Pitch = 10f, HeightOffset = h, Grounded = g };
-            }
+                return DancePose(e, t);
 
             case EmoteType.Hop:
             {
@@ -375,6 +372,39 @@ public static class EmoteController
     }
 
     /// <summary>A repeating hop: parabola up to <paramref name="height"/> every <paramref name="period"/> s.</summary>
+    /// <summary>The dance others see on the player's own model; pressing Dance again picks the next routine.</summary>
+    private static PoseFrame DancePose(ActiveEmote e, float t)
+    {
+        const float Tau = Mathf.PI * 2f;
+        switch (e.Variant % 3)
+        {
+            case 0:
+            {
+                // Hop and twist.
+                Hop(t, 0.5f, 0.3f, out float h, out bool g);
+                return new PoseFrame { Yaw = e.BaseYaw + 60f * Mathf.Sin(t * Tau * 1f), Pitch = 10f, HeightOffset = h, Grounded = g };
+            }
+            case 1:
+            {
+                // Groove: side-to-side sway with a head bob on every beat.
+                Hop(t, 0.42f, 0.1f, out float h, out bool g);
+                return new PoseFrame
+                {
+                    Yaw = e.BaseYaw + 35f * Mathf.Sin(t * Tau / 0.84f),
+                    Pitch = 6f + 14f * Mathf.Abs(Mathf.Sin(t * Tau / 0.84f)),
+                    HeightOffset = h,
+                    Grounded = g,
+                };
+            }
+            default:
+            {
+                // Spin-hop: a full turn every two hops.
+                Hop(t, 0.6f, 0.35f, out float h, out bool g);
+                return new PoseFrame { Yaw = Mathf.Repeat(e.BaseYaw + t * 300f, 360f), Pitch = 0f, HeightOffset = h, Grounded = g };
+            }
+        }
+    }
+
     private static void Hop(float t, float period, float height, out float offset, out bool grounded)
     {
         float phase = (t % period) / period;

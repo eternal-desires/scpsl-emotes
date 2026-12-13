@@ -63,6 +63,31 @@ TextToy / PrimitiveObjectToy / SpeakerToy(AudioTransmitter) / EmotionSync / FPC 
 9. LocalAdmin under piped stdin needs `--skipHomeCheck --noSetCursor --noTerminalTitle
    --disableTrueColor`; use `softrestart`, not `restart`. RA commands from the console need a `/` prefix.
    Set `afk_time: 0` in the lab's config_gameplay.txt or the idle test client is kicked.
+10. **Own-model dance + third-person camera (follow-up request).**
+    - Third person: send the dancer's OWN client a hand-built RoleSyncInfo for Scp3114 (flags byte +
+      RelativePosition + ushort syncH), then the dance RPC. `Scp3114Dance` on the local player raises the
+      camera distance and shows the model. A movement key makes the client send the 3114 "stop dancing"
+      cmd. The server's `SubroutineMessage.ServerApplyTrigger` would ignore it (role mismatch), so a
+      Harmony prefix catches index 13 + role Scp3114 and stops the emote. Verified: W ends the dance and
+      the camera together, server log "stopped Dance (moved)".
+    - Restore = `RoleSyncInfo(hub, realRole, hub)` with `role.ServerSpawnFlags` temporarily `None`.
+      Otherwise the ShowIntroScreen flag (4) replays the "YOU ARE SCIENTIST" intro.
+    - Own model: `Scp3114Identity` RPC payload is [double NextUse][double InitialTime]
+      [WriteNetworkBehaviour(BasicRagdoll)][byte UnitNameId][byte Status] (None 0, Equipping 1,
+      Active 2); identity sync index = 1. The disguise source is a LabAPI ragdoll of the dancer's role
+      (scale 0.01, frozen, owner = dancer; owner null crashes `Scp953GrapplePhysicsSimulator`).
+    - `Scp3114FakeModelManager` copies skeleton bones into the disguise model only when `_trackBones`:
+      Equipping (lerp by a curve that falls to ~0 by the end: the equip animation rises from a pile
+      and ends standing), None after Active (Reveal material, skin dissolves at once), or Active when
+      the viewer is an SCP. Non-SCP observers therefore can't see the own-model dance. Tested status
+      sequences (1, 01 every 1.5 s, 21 every 0.25 s, 10, 1 then 0) all gave a skeleton, a pulse or a
+      standing human.
+    - Result: the dancer (now SCP-side on their own client) gets Active and sees their own role model,
+      semi-transparent over the skeleton, dancing. Others see the real model doing a pose dance
+      (3 routines). `dance_own_model: false` brings back the skeleton for everyone.
+    - Dead end: an RA command that reflected over `Scp3114FakeModelManager` fields and evaluated its
+      AnimationCurves hung the server main thread (softrestart never ran). Killed it by PID, then
+      measured the curves by eye instead.
 
 ## Verification (2026-12-13, lab server + real client, dummy as the emoter)
 - Dance: full-body 3114 skeleton dance, different poses frame to frame, "♪ Dummy ♪" label; stop restores

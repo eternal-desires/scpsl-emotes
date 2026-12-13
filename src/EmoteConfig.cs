@@ -23,8 +23,14 @@ public sealed class EmoteConfig
     [Description("Emotes nobody may use on this server.")]
     public List<EmoteType> DisabledEmotes { get; set; } = new();
 
-    [Description("Show the dancing player as SCP-3114's skeleton to everyone else while dancing.")]
+    [Description("Use SCP-3114's full-body dance for humans (the dancer's own third-person view, or everyone's view with dance_own_model: false). Off = only the pose dance.")]
     public bool SkeletonDance { get; set; } = true;
+
+    [Description("Others see the dancer's own role model doing a hop/sway/spin dance. False = others see SCP-3114's skeleton doing the full dance.")]
+    public bool DanceOwnModel { get; set; } = true;
+
+    [Description("Show the dancer their own model dancing in third person. Pressing a movement key ends the dance and the camera together.")]
+    public bool DanceThirdPerson { get; set; } = true;
 
     [Description("Volume (0-1) of emote sounds such as clapping.")]
     public float SoundVolume { get; set; } = 0.9f;

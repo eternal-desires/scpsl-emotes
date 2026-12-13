@@ -20,7 +20,7 @@ The emote set and rules follow Sligili's Lethal Company mod **More_Emotes**:
 | Rage | `3` | angry face, furious head shake and stomps |
 | Clap | `4` | clapping sound from the player (press again to clap faster); empty hands |
 | Shy | `5` | awkward smile, looks at their feet and sways (humans) |
-| Dance | `6` | full-body dance: you're shown as SCP-3114's skeleton dancing, with your name above; press again for another dance; empty hands |
+| Dance | `6` | others see your own role model hop, groove or spin; you watch yourself dance in third person; move to stop; press again for another routine; empty hands |
 | Hop | `7` | bounces on the spot |
 | Salute | `8` | snaps to attention with an "o7"; empty hands |
 | Spin | `9` | spins on the spot; press again to spin faster |
@@ -43,8 +43,9 @@ Admins (Remote Admin): `emote <playerId|*> <name|stop> [sign text]`.
    to `LabAPI/dependencies/global/`. Both live under `%APPDATA%/SCP Secret Laboratory/` or the server's
    `AppData/`, depending on your hoster policy.
 3. Restart the server. The config appears at `LabAPI/configs/<port>/Emotes/config.yml`: cooldown, max
-   duration, cancel distance, inventory check, SCPs allowed, disabled emotes, skeleton dance on/off,
-   sound volume, default sign text and length, settings id base, debug.
+   duration, cancel distance, inventory check, SCPs allowed, disabled emotes, the three dance switches
+   (`skeleton_dance`, `dance_own_model`, `dance_third_person`), sound volume, default sign text and
+   length, settings id base, debug.
 
 ## How it works (short)
 - **Poses:**
@@ -52,8 +53,17 @@ Admins (Remote Admin): `emote <playerId|*> <name|stop> [sign text]`.
     observer receives: yaw, pitch, a height offset and the grounded flag. The emoter's own view is
     untouched.
   - The game has no third-person crouch pose for other players, so Hop uses a real airborne pose.
-- **Dance:** for observers, the dancer's role is reported as SCP-3114 and its dance is triggered. The
-  real role, health and items never change. Stopping restores the normal model.
+- **Dance:** SCP-3114 has the game's only dance animations, so the dance borrows them without changing
+  the real role, health or items.
+  - Other players see the dancer's real model doing a pose dance (hop and twist, groove, spin-hop).
+  - The dancer's own client is told it is a dancing SCP-3114. Its client code moves the camera into
+    third person and sends "stop dancing" when a movement key is pressed. The server catches that
+    command, ends the emote and restores the real role, so the first-person camera comes back at once.
+  - The dancer's client also gets an "Active" disguise of a tiny hidden ragdoll of their own role. An
+    SCP-side view copies the skeleton's bones into the disguise, so the dancer watches their own
+    model dance.
+  - With `dance_own_model: false`, everyone else sees SCP-3114's skeleton doing the full dance instead,
+    with your name floating above it.
 - **Props:** name label, "o7" and the sign are admin toys (TextToy and PrimitiveObjectToy) parented to
   the player.
 - **Sound:** Clap is a procedural clap played through a SpeakerToy.
@@ -64,8 +74,12 @@ Admins (Remote Admin): `emote <playerId|*> <name|stop> [sign text]`.
   face. That's why clap, salute and sign use sound and props.
 - The Clap sound wasn't confirmed by recording on the beta: process-audio capture of the client
   returned silence.
-- While dancing, other players see the SCP-3114 skeleton and its "SCP-3114" tag, with your name floating
-  above it. Turn it off with `skeleton_dance: false`.
+- Other players can't be shown your own model doing the full dance. Their client only copies the
+  skeleton's bones into a disguise briefly, while the disguise is being put on. That's why they get the
+  pose dance (or the skeleton, with `dance_own_model: false`).
+- In third person you see yourself the way SCP-3114 sees its own disguise: your role model
+  semi-transparent over the skeleton. While dancing you also see SCP-3114's HUD and a "You are now
+  disguised as ..." hint. All of this is drawn by the client and goes away when the dance ends.
 
 ## Credits
 - Inspired by **More_Emotes** by Sligili (Lethal Company). No code or assets were copied.
