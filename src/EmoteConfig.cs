@@ -17,7 +17,7 @@ public sealed class EmoteConfig
     [Description("Refuse emotes marked NeedsEmptyHands while an item is held (More_Emotes' InventoryCheck).")]
     public bool InventoryCheck { get; set; } = true;
 
-    [Description("Let SCPs use the pose emotes (nod, rage, squat, spin, sign). Face/skeleton emotes stay human-only.")]
+    [Description("Let SCPs use the pose emotes (nod, rage, hop, spin, sign). Face/skeleton emotes stay human-only.")]
     public bool AllowScps { get; set; } = true;
 
     [Description("Emotes nobody may use on this server.")]

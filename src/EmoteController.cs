@@ -165,13 +165,13 @@ public static class EmoteController
             case EmoteType.Dance when Config.SkeletonDance && SkeletonDance.Available && player.IsHuman:
                 SkeletonDance.Start(player.ReferenceHub, (byte)Rng.Next(0, 256));
                 // Others see SCP-3114's name tag on the skeleton, so float the real name above it.
-                SpawnBubble(player, e, $"<color=#ffd84d>\u266A {player.Nickname} \u266A</color>", new Vector3(0f, 1.25f, 0f), 0.16f, true);
+                SpawnText(player, e, $"<b><color=#ffd84d>\u266A {player.Nickname} \u266A</color></b>", new Vector3(0f, 1.05f, 0f), 0.07f);
                 break;
             case EmoteType.Sign:
                 SpawnSign(player, e);
                 break;
             case EmoteType.Salute:
-                SpawnBubble(player, e, "o7", new Vector3(0.25f, 1.05f, 0.1f), 0.12f, false);
+                SpawnText(player, e, "<b>o7</b>", new Vector3(0.3f, 0.95f, 0.15f), 0.09f);
                 break;
             case EmoteType.Clap:
                 e.Speaker = SpawnSpeaker(player);
@@ -388,32 +388,63 @@ public static class EmoteController
     private static void SpawnSign(Player player, ActiveEmote e)
     {
         string text = EmoteSettings.GetSignText(player);
-        Transform parent = player.GameObject.transform;
-        // Two faces so it reads from the front and the back.
-        for (int side = 0; side < 2; side++)
-        {
-            Quaternion rot = Quaternion.Euler(0f, side == 0 ? 0f : 180f, 0f);
-            TextToy toy = TextToy.Create(new Vector3(0f, 1.25f, side == 0 ? 0.05f : -0.05f), rot, Vector3.one * 0.18f, parent);
-            if (toy == null)
-                continue;
-            toy.TextFormat = $"<b><mark=#000000aa padding=\"14,14,6,6\">{text}</mark></b>";
-            toy.DisplaySize = new Vector2(120f, 30f);
-            e.Toys.Add(toy);
-        }
+        // A cardboard placard held up above the head: a thin board on a stick, text on the audience side.
+        var board = new Vector3(0f, 1.05f, 0.3f);
+        SpawnBox(player, e, board, new Vector3(0.62f, 0.3f, 0.015f), new Color(0.93f, 0.9f, 0.82f));
+        SpawnBox(player, e, new Vector3(0f, 0.72f, 0.3f), new Vector3(0.03f, 0.38f, 0.03f), new Color(0.45f, 0.32f, 0.2f));
+        string fitted = WrapSign(text, out int longestLine);
+        // Measured in game: a bold glyph is about 0.046 m wide at scale 0.1; keep the text inside the 0.62 m board.
+        float scale = Mathf.Clamp(0.56f / (0.46f * Mathf.Max(1, longestLine)), 0.035f, 0.14f);
+        SpawnText(player, e, $"<b><color=#1a1a1a>{fitted}</color></b>", board + new Vector3(0f, 0f, 0.012f), scale);
     }
 
-    private static void SpawnBubble(Player player, ActiveEmote e, string text, Vector3 localPos, float scale, bool twoSided)
+    /// <summary>Breaks long sign text into two lines at the space nearest the middle.</summary>
+    internal static string WrapSign(string text, out int longestLine)
     {
-        for (int side = 0; side < (twoSided ? 2 : 1); side++)
+        longestLine = text.Length;
+        if (text.Length <= 12)
+            return text;
+        int mid = text.Length / 2, best = -1;
+        for (int d = 0; d <= mid; d++)
         {
-            Quaternion rot = Quaternion.Euler(0f, side == 0 ? 0f : 180f, 0f);
-            TextToy toy = TextToy.Create(localPos, rot, Vector3.one * scale, player.GameObject.transform);
-            if (toy == null)
-                continue;
-            toy.TextFormat = $"<b>{text}</b>";
-            toy.DisplaySize = new Vector2(160f, 30f);
-            e.Toys.Add(toy);
+            if (mid - d > 0 && text[mid - d] == ' ') { best = mid - d; break; }
+            if (mid + d < text.Length - 1 && text[mid + d] == ' ') { best = mid + d; break; }
         }
+        if (best < 0)
+            return text;
+        string a = text.Substring(0, best), b = text.Substring(best + 1);
+        longestLine = Math.Max(a.Length, b.Length);
+        return a + "\n" + b;
+    }
+
+    private static void SpawnBox(Player player, ActiveEmote e, Vector3 localPos, Vector3 size, Color color)
+    {
+        Transform parent = player.GameObject.transform;
+        PrimitiveObjectToy box = PrimitiveObjectToy.Create(parent.TransformPoint(localPos), parent.rotation, size, parent);
+        if (box == null)
+            return;
+        box.Type = AdminToys.PrimitiveToyType.Cube;
+        box.Color = color;
+        box.Flags = AdminToys.PrimitiveFlags.Visible;
+        box.Transform.SetLocalPositionAndRotation(localPos, Quaternion.identity);
+        e.Toys.Add(box);
+    }
+
+    /// <summary>
+    /// A one-sided text toy parented to the player. Admin toys sync their LOCAL pose, so it follows the
+    /// player's (possibly spoofed) yaw on every client. LabAPI's Create takes a WORLD pose even with a
+    /// parent, so the local pose is set after spawning. TMP text reads from the toy's back side, hence 180.
+    /// </summary>
+    private static void SpawnText(Player player, ActiveEmote e, string text, Vector3 localPos, float scale)
+    {
+        Transform parent = player.GameObject.transform;
+        TextToy toy = TextToy.Create(parent.TransformPoint(localPos), parent.rotation * Quaternion.Euler(0f, 180f, 0f), Vector3.one * scale, parent);
+        if (toy == null)
+            return;
+        toy.Transform.SetLocalPositionAndRotation(localPos, Quaternion.Euler(0f, 180f, 0f));
+        toy.TextFormat = text;
+        toy.DisplaySize = new Vector2(400f, 60f);
+        e.Toys.Add(toy);
     }
 
     private static SpeakerToy SpawnSpeaker(Player player)

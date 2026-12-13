@@ -68,6 +68,8 @@ public static class EmoteSettings
             return;
 
         int id = key.SettingId;
+        if (EmotesPlugin.Instance.Config.Debug)
+            LabApi.Features.Console.Logger.Info($"[Emotes] key {id} pressed by {player.Nickname}");
         if (id == StopId)
         {
             EmoteController.Stop(player, "stop key");
@@ -80,22 +82,33 @@ public static class EmoteSettings
             if (ServerSpecificSettingsSync.TryGetSettingOfUser(hub, SelectedDropdownId, out SSDropdownSetting dd))
                 idx = dd.SyncSelectionIndexRaw;
             if (idx >= 0 && idx < _wheel.Count)
-                EmoteController.TryTrigger(player, _wheel[idx].Type, out _);
+                Trigger(player, _wheel[idx].Type);
             return;
         }
 
         int typeId = id - Base;
         if (typeId > 0 && typeId < 50 && EmoteDefinition.Get((EmoteType)typeId) != null)
-            EmoteController.TryTrigger(player, (EmoteType)typeId, out _);
+            Trigger(player, (EmoteType)typeId);
+    }
+
+    private static void Trigger(Player player, EmoteType type)
+    {
+        if (!EmoteController.TryTrigger(player, type, out string why) && !string.IsNullOrEmpty(why))
+            player.SendHint($"<size=24><color=#ffb347>{why}</color></size>", 2f);
     }
 
     private static readonly Regex Unsafe = new(@"[{}<>\\]", RegexOptions.Compiled);
+
+    /// <summary>Sign text set with <c>.emote sign &lt;text&gt;</c>, keyed by user id; wins over the settings field.</summary>
+    public static readonly Dictionary<string, string> SignTextOverride = new();
 
     public static string GetSignText(Player player)
     {
         EmoteConfig cfg = EmotesPlugin.Instance.Config;
         string text = null;
-        if (ServerSpecificSettingsSync.TryGetSettingOfUser(player.ReferenceHub, SignTextId, out SSPlaintextSetting s))
+        if (player.UserId != null && SignTextOverride.TryGetValue(player.UserId, out string custom))
+            text = custom;
+        else if (ServerSpecificSettingsSync.TryGetSettingOfUser(player.ReferenceHub, SignTextId, out SSPlaintextSetting s))
             text = s.SyncInputText;
         if (string.IsNullOrWhiteSpace(text))
             text = cfg.DefaultSignText;
