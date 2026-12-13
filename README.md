@@ -71,3 +71,6 @@ Admins (Remote Admin): `emote <playerId|*> <name|stop> [sign text]`.
 - Inspired by **More_Emotes** by Sligili (Lethal Company). No code or assets were copied.
 - SCP: Secret Laboratory by Northwood Studios. LabAPI by Northwood. Harmony by Andreas Pardeike.
 - Built with AI assistance (Claude) and tested on a local server with the real game client.
+
+## License
+MIT. See [LICENSE](LICENSE). SCP: Secret Laboratory and its assets belong to Northwood Studios and are not included.
