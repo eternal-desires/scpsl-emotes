@@ -5,7 +5,7 @@ game: 'SCP: Secret Laboratory'
 games_also: []
 game_version: 'client 15.0.0-PUBLIC-BETA-1 (Steam 700330 publicbeta, buildid 27362965); dedicated server 996560 public-beta buildid 27344072; LabAPI 2.0.0'
 platform: windows
-engine: Unity 6000.4 (client IL2CPP, server Mono)
+engine: unity-mono
 route: loader-api
 tools: [LabAPI 2.0.0, Lib.Harmony 2.4.2, ilspycmd, SteamCMD, LocalAdmin 2.5.18, um win record]
 anti_cheat: 'client ships SL-AC.dll: client left untouched, everything server-side'
