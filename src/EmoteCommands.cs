@@ -64,6 +64,40 @@ public sealed class EmoteClientCommand : ICommand
     }
 }
 
+/// <summary>
+/// Remote Admin test helper: <c>emoteface &lt;playerId&gt; &lt;viewerId&gt; [distance]</c> puts a player
+/// (usually a dummy) in front of the viewer, facing them, so an emote can be watched and recorded.
+/// </summary>
+[CommandHandler(typeof(RemoteAdminCommandHandler))]
+public sealed class EmoteFaceCommand : ICommand
+{
+    public string Command => "emoteface";
+    public string[] Aliases => new string[0];
+    public string Description => "Test helper: emoteface <playerId> <viewerId> [distance] - place a player in front of a viewer, facing them.";
+
+    public bool Execute(ArraySegment<string> arguments, ICommandSender sender, out string response)
+    {
+        if (!sender.CheckPermission(PlayerPermissions.PlayersManagement, out response))
+            return false;
+        if (arguments.Count < 2 || !int.TryParse(arguments.At(0), out int a) || !int.TryParse(arguments.At(1), out int b)
+            || Player.Get(a) is not { } actor || Player.Get(b) is not { } viewer)
+        {
+            response = "Usage: emoteface <playerId> <viewerId> [distance]";
+            return false;
+        }
+
+        float dist = arguments.Count > 2 && float.TryParse(arguments.At(2), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float d) ? d : 2.2f;
+        UnityEngine.Vector3 fwd = viewer.Rotation * UnityEngine.Vector3.forward;
+        fwd.y = 0f;
+        fwd.Normalize();
+        actor.Position = viewer.Position + fwd * dist;
+        float yaw = UnityEngine.Quaternion.LookRotation(-fwd).eulerAngles.y;
+        actor.LookRotation = new UnityEngine.Vector2(0f, yaw);
+        response = $"Placed {actor.Nickname} {dist:0.0} m in front of {viewer.Nickname}.";
+        return true;
+    }
+}
+
 /// <summary>Remote Admin: <c>emote &lt;playerId|*&gt; &lt;name|stop&gt;</c>, e.g. to make a dummy dance.</summary>
 [CommandHandler(typeof(RemoteAdminCommandHandler))]
 public sealed class EmoteAdminCommand : ICommand

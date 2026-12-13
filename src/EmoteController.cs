@@ -148,7 +148,7 @@ public static class EmoteController
                 EmoteType.Rage => EmotionPresetType.Angry,
                 EmoteType.Clap => EmotionPresetType.Happy,
                 EmoteType.Shy => EmotionPresetType.AwkwardSmile,
-                EmoteType.Squat => EmotionPresetType.Happy,
+                EmoteType.Hop => EmotionPresetType.Happy,
                 EmoteType.Salute => EmotionPresetType.Chad,
                 EmoteType.Spin => EmotionPresetType.Happy,
                 _ => null,
@@ -162,14 +162,16 @@ public static class EmoteController
 
         switch (def.Type)
         {
-            case EmoteType.Dance when Config.SkeletonDance && SkeletonDance.Available:
+            case EmoteType.Dance when Config.SkeletonDance && SkeletonDance.Available && player.IsHuman:
                 SkeletonDance.Start(player.ReferenceHub, (byte)Rng.Next(0, 256));
+                // Others see SCP-3114's name tag on the skeleton, so float the real name above it.
+                SpawnBubble(player, e, $"<color=#ffd84d>\u266A {player.Nickname} \u266A</color>", new Vector3(0f, 1.25f, 0f), 0.16f, true);
                 break;
             case EmoteType.Sign:
                 SpawnSign(player, e);
                 break;
             case EmoteType.Salute:
-                SpawnBubble(player, e, "o7");
+                SpawnBubble(player, e, "o7", new Vector3(0.25f, 1.05f, 0.1f), 0.12f, false);
                 break;
             case EmoteType.Clap:
                 e.Speaker = SpawnSpeaker(player);
@@ -295,6 +297,11 @@ public static class EmoteController
         }
     }
 
+    /// <summary>
+    /// Third-person SL humans are animated from look angles, horizontal speed and the grounded flag
+    /// only (no crouch pose for remote players), so emotes are built from yaw/pitch, small position
+    /// offsets and the airborne pose.
+    /// </summary>
     private static PoseFrame ComputePose(ActiveEmote e, float t, ReferenceHub hub)
     {
         const float Tau = Mathf.PI * 2f;
@@ -303,51 +310,58 @@ public static class EmoteController
             case EmoteType.Nod:
                 // Variant 0: nod "yes" (pitch). Variant 1: shake "no" (yaw).
                 return e.Variant % 2 == 0
-                    ? new PoseFrame { Pitch = -15f + 22f * Mathf.Sin(t * Tau * 1.6f), Yaw = e.BaseYaw }
-                    : new PoseFrame { Pitch = -5f, Yaw = e.BaseYaw + 28f * Mathf.Sin(t * Tau * 1.8f) };
+                    ? new PoseFrame { Pitch = -20f + 32f * Mathf.Sin(t * Tau * 1.5f), Yaw = e.BaseYaw }
+                    : new PoseFrame { Pitch = -8f, Yaw = e.BaseYaw + 35f * Mathf.Sin(t * Tau * 1.7f) };
 
             case EmoteType.Rage:
+            {
+                // Head shaking plus angry stomps.
+                Hop(t, 0.5f, 0.12f, out float h, out bool g);
                 return new PoseFrame
                 {
-                    Pitch = 10f + 8f * Mathf.Sin(t * Tau * 4.5f),
-                    Yaw = e.BaseYaw + 32f * Mathf.Sin(t * Tau * 3.2f),
-                    State = (int)(t * 3f) % 4 == 0 ? PlayerMovementState.Crouching : PlayerMovementState.Walking,
+                    Pitch = 12f + 10f * Mathf.Sin(t * Tau * 4.5f),
+                    Yaw = e.BaseYaw + 35f * Mathf.Sin(t * Tau * 3.2f),
+                    HeightOffset = h,
+                    Grounded = g,
                 };
+            }
 
             case EmoteType.Clap:
             {
                 float rate = e.Variant % 2 == 0 ? 1f / 0.42f : 1f / 0.2f;
-                return new PoseFrame { Pitch = 4f + 6f * Mathf.Sin(t * Tau * rate), Yaw = e.BaseYaw };
+                return new PoseFrame { Pitch = 4f + 8f * Mathf.Sin(t * Tau * rate), Yaw = e.BaseYaw };
             }
 
             case EmoteType.Shy:
                 return new PoseFrame
                 {
-                    Pitch = -55f + 6f * Mathf.Sin(t * Tau * 0.35f),
-                    Yaw = e.BaseYaw + 25f * Mathf.Sin(t * Tau * 0.25f),
-                    State = PlayerMovementState.Sneaking,
+                    Pitch = -60f + 6f * Mathf.Sin(t * Tau * 0.35f),
+                    Yaw = e.BaseYaw + 30f * Mathf.Sin(t * Tau * 0.25f),
                 };
 
             case EmoteType.Dance when SkeletonDance.IsDancing(hub):
-                // The 3114 animation drives the body; just hold still and face forward.
+                // The SCP-3114 animation drives the body; hold still and face forward.
                 return new PoseFrame { Pitch = 0f, Yaw = e.BaseYaw };
 
             case EmoteType.Dance:
-            case EmoteType.Squat:
             {
-                // Prisyadka: down-up squats with a hip swing.
-                float period = e.Type == EmoteType.Dance ? 0.45f : 0.6f;
-                bool down = (t % period) < period * 0.5f;
-                return new PoseFrame
-                {
-                    State = down ? PlayerMovementState.Crouching : PlayerMovementState.Walking,
-                    Yaw = e.BaseYaw + 20f * Mathf.Sin(t * Tau / (period * 2f)),
-                    Pitch = 5f,
-                };
+                // Fallback dance (SCPs / skeleton disabled): hop and twist.
+                Hop(t, 0.5f, 0.3f, out float h, out bool g);
+                return new PoseFrame { Yaw = e.BaseYaw + 60f * Mathf.Sin(t * Tau * 1f), Pitch = 10f, HeightOffset = h, Grounded = g };
+            }
+
+            case EmoteType.Hop:
+            {
+                Hop(t, 0.55f, 0.38f, out float h, out bool g);
+                return new PoseFrame { Yaw = e.BaseYaw + 25f * Mathf.Sin(t * Tau / 1.1f), Pitch = 8f, HeightOffset = h, Grounded = g };
             }
 
             case EmoteType.Salute:
-                return new PoseFrame { Pitch = 6f, Yaw = e.BaseYaw, State = PlayerMovementState.Walking };
+            {
+                // Snap to attention with a little heel-click hop, then hold.
+                float h = t < 0.3f ? 0.12f * Mathf.Sin(t / 0.3f * Mathf.PI) : 0f;
+                return new PoseFrame { Pitch = 8f, Yaw = e.BaseYaw, HeightOffset = h, Grounded = h <= 0.02f };
+            }
 
             case EmoteType.Spin:
             {
@@ -358,6 +372,15 @@ public static class EmoteController
             default:
                 return new PoseFrame();
         }
+    }
+
+    /// <summary>A repeating hop: parabola up to <paramref name="height"/> every <paramref name="period"/> s.</summary>
+    private static void Hop(float t, float period, float height, out float offset, out bool grounded)
+    {
+        float phase = (t % period) / period;
+        const float Air = 0.7f; // fraction of the period spent in the air
+        offset = phase < Air ? height * 4f * (phase / Air) * (1f - phase / Air) : 0f;
+        grounded = offset < 0.03f;
     }
 
     // ---------------- props ----------------
@@ -379,14 +402,18 @@ public static class EmoteController
         }
     }
 
-    private static void SpawnBubble(Player player, ActiveEmote e, string text)
+    private static void SpawnBubble(Player player, ActiveEmote e, string text, Vector3 localPos, float scale, bool twoSided)
     {
-        TextToy toy = TextToy.Create(new Vector3(0.25f, 1.05f, 0.1f), Quaternion.identity, Vector3.one * 0.12f, player.GameObject.transform);
-        if (toy == null)
-            return;
-        toy.TextFormat = $"<b>{text}</b>";
-        toy.DisplaySize = new Vector2(60f, 25f);
-        e.Toys.Add(toy);
+        for (int side = 0; side < (twoSided ? 2 : 1); side++)
+        {
+            Quaternion rot = Quaternion.Euler(0f, side == 0 ? 0f : 180f, 0f);
+            TextToy toy = TextToy.Create(localPos, rot, Vector3.one * scale, player.GameObject.transform);
+            if (toy == null)
+                continue;
+            toy.TextFormat = $"<b>{text}</b>";
+            toy.DisplaySize = new Vector2(160f, 30f);
+            e.Toys.Add(toy);
+        }
     }
 
     private static SpeakerToy SpawnSpeaker(Player player)

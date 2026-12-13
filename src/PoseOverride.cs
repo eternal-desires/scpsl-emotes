@@ -14,6 +14,10 @@ public struct PoseFrame
     public PlayerMovementState? State;
     public float? Yaw;
     public float? Pitch;
+    /// <summary>Metres to raise the player as seen by others (hops).</summary>
+    public float HeightOffset;
+    /// <summary>Override the grounded bit; false makes the remote model play its airborne pose.</summary>
+    public bool? Grounded;
 }
 
 /// <summary>
@@ -40,7 +44,9 @@ public static class PoseOverride
     public static FpcSyncData Build(FirstPersonMovementModule fpmm, PoseFrame pose)
     {
         PlayerMovementState state = pose.State ?? fpmm.SyncMovementState;
-        RelativePosition rel = fpmm.RelativePosition;
+        RelativePosition rel = pose.HeightOffset != 0f
+            ? new RelativePosition(fpmm.Position + Vector3.up * pose.HeightOffset)
+            : fpmm.RelativePosition;
         float yaw = pose.Yaw ?? fpmm.MouseLook.CurrentHorizontal;
         float pitch = Mathf.Clamp(pose.Pitch ?? fpmm.MouseLook.CurrentVertical, -88f, 88f);
 
@@ -53,7 +59,7 @@ public static class PoseOverride
         // then parsed back through FpcSyncData's own reader constructor.
         Misc.ByteToBools((byte)state, out bool b1, out bool b2, out bool b3, out bool b4, out bool b5, out _, out _, out _);
         using NetworkWriterPooled writer = NetworkWriterPool.Get();
-        writer.WriteByte(Misc.BoolsToByte(b1, b2, b3, b4, b5, true, true, fpmm.IsGrounded));
+        writer.WriteByte(Misc.BoolsToByte(b1, b2, b3, b4, b5, true, true, pose.Grounded ?? fpmm.IsGrounded));
         writer.WriteRelativePosition(rel);
         writer.WriteUShort(syncH);
         writer.WriteUShort(syncV);

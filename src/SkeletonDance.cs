@@ -39,7 +39,9 @@ public static class SkeletonDance
         if (RoleTypeId.Scp3114.TryGetRoleTemplate(out Scp3114Role template)
             && template.SubroutineModule.TryGetSubroutine(out Scp3114Dance dance))
         {
-            _danceSyncIndex = dance.SyncIndex;
+            // Same as SubroutineBase.SyncIndex (index + 1), which can't be read on the role
+            // template because the template's subroutines have no Role assigned.
+            _danceSyncIndex = (byte)(System.Array.IndexOf(template.SubroutineModule.AllSubroutines, dance) + 1);
             Logger.Info($"[Emotes] SCP-3114 dance subroutine sync index = {_danceSyncIndex}");
         }
         else
